@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank Nifty Strategy Backtester</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#293951;--muted:#9fb0c7;--text:#edf4ff;--accent:#63b3ff;--green:#39c58a;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1050px;margin:auto;padding:22px}h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}input,select,button{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0c1728;color:var(--text)}
+button{background:#1768ad;border:0;font-weight:700;cursor:pointer;margin-top:12px}button:disabled{opacity:.5}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.metric{background:#0c1728;border:1px solid var(--line);border-radius:10px;padding:12px}.metric small{display:block;color:var(--muted)}.metric b{font-size:22px}
+.note{font-size:13px;color:var(--muted);line-height:1.5}.good{color:var(--green)}.bad{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px;overflow:auto}th,td{text-align:right;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.tablewrap{overflow:auto}#status{margin-top:10px;color:var(--muted)}
+</style>
+</head>
+<body><main>
+<h1>Bank Nifty — Strategy Backtester</h1>
+<p class="sub">1-minute Support Break + Retest | CSV-based historical backtest</p>
+<div class="panel">
+<strong>1. Upload 1-minute OHLCV data</strong>
+<p class="note">CSV columns required: Date/Datetime, Open, High, Low, Close. Volume is recommended. Use BANKNIFTY spot/index or futures consistently. Data must be chronological and include trading dates.</p>
+<input id="file" type="file" accept=".csv,text/csv">
+<div id="fileinfo" class="note"></div>
+</div>
+<div class="panel">
+<strong>2. Strategy settings</strong>
+<div class="grid" style="margin-top:12px">
+<div><label>Consecutive bearish candles</label><select id="bear"><option value="3">3</option><option value="4" selected>4</option></select></div>
+<div><label>Stop loss (points)</label><input id="sl" type="number" min="7" max="10" step=".5" value="8"></div>
+<div><label>Target (points)</label><input id="target" type="number" min="1" value="50"></div>
+<div><label>Support lookback (bars)</label><input id="lookback" type="number" min="5" value="20"></div>
+<div><label>Retest tolerance (points)</label><input id="tol" type="number" min="0" step=".5" value="2"></div>
+<div><label>Trades per day</label><select id="trades"><option value="1" selected>1</option><option value="2">2</option></select></div>
+</div>
+<button id="run" disabled>Run backtest</button><div id="status">Upload a CSV file to begin.</div>
+</div>
+<div id="results" hidden>
+<div class="panel"><strong>Backtest summary</strong><div class="metrics" id="metrics" style="margin-top:12px"></div></div>
+<div class="panel"><strong>Trade log</strong><div class="tablewrap"><table><thead><tr><th>Date</th><th>Entry time</th><th>Entry</th><th>Exit</th><th>Result</th><th>Points</th><th>Reason</th></tr></thead><tbody id="tradesBody"></tbody></table></div></div>
+</div>
+<div class="panel">
+<strong>Rules used in this first version</strong>
+<ul class="note">
+<li>Opening range = first 1-minute candle high/low of each session. A short setup is considered only after price breaks below the opening low.</li>
+<li>Support = lowest low of the preceding lookback window. A breakdown requires a candle close below that support.</li>
+<li>After breakdown, require 3 or 4 consecutive red candles, each making a lower low than the previous candle.</li>
+<li>Enter short on the first later retest within the tolerance band, when price trades back to the broken support but closes below it.</li>
+<li>Stop is entry + configured points; target is entry − configured points. If SL and target both fall inside one candle, SL is assumed first (conservative).</li>
+<li>One trade per day by default. Short-only; long-side rules are not assumed because they were not confirmed.</li>
+</ul>
+<p class="note">Important: This is a rule-based interpretation of your description, not proof of profitability. It does not include brokerage, STT, slippage, option premium/Greeks, or position sizing. Results depend on the uploaded data and instrument. No historical data is bundled with this page.</p>
+</div>
+</main>
+<script>
+let bars=[];
+const $=id=>document.getElementById(id);
+function parseCSV(s){
+ const lines=s.replace(/^\uFEFF/,'').trim().split(/\r?\n/);if(lines.length<3)throw Error('CSV mein data rows nahi mile.');
+ const split=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++}else q=!q}else if(c===','&&!q){out.push(v.trim());v=''}else v+=c}out.push(v.trim());return out};
+ const head=split(lines[0]).map(x=>x.toLowerCase().replace(/[ _-]/g,''));
+ const find=names=>head.findIndex(h=>names.includes(h));
+ const ix={dt:find(['datetime','timestamp','date','time']),date:find(['date','tradedate']),time:find(['time']),o:find(['open']),h:find(['high']),l:find(['low']),c:find(['close']),v:find(['volume','vol'])};
+ if([ix.o,ix.h,ix.l,ix.c].some(x=>x<0)||ix.dt<0&&ix.date<0)throw Error('Headers required: Date/Datetime, Open, High, Low, Close.');
+ let out=[];
+ for(let n=1;n<lines.length;n++){if(!lines[n].trim())continue;let a=split(lines[n]);let raw=ix.dt>=0?a[ix.dt]:[a[ix.date],ix.time>=0?a[ix.time]:''].filter(Boolean).join(' ');
+ let d=new Date(raw);if(isNaN(d)){let m=String(raw).match(/(\d{4}-\d{2}-\d{2})/);if(m)d=new Date(m[1]+'T09:15:00');}
+ let vals=[ix.o,ix.h,ix.l,ix.c].map(i=>Number(a[i]));if(isNaN(d)||vals.some(x=>!Number.isFinite(x)))continue;
+ out.push({d,day:d.toISOString().slice(0,10),t:d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false}),o:vals[0],h:vals[1],l:vals[2],c:vals[3],v:ix.v>=0?Number(a[ix.v])||0:0});
+ }
+ out.sort((a,b)=>a.d-b.d);if(!out.length)throw Error('Valid OHLC rows nahi mile. Date format check karo.');return out;
+}
+$('file').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;bars=parseCSV(await f.text());$('fileinfo').textContent=bars.length+' candles loaded | '+bars[0].day+' to '+bars[bars.length-1].day;$('run').disabled=false;$('status').textContent='Data ready. Settings check karke Run Backtest dabao.'}catch(err){bars=[];$('run').disabled=true;$('status').textContent=err.message}});
+function backtest(data,p){
+ let days=new Map();data.forEach((b,i)=>{if(!days.has(b.day))days.set(b.day,[]);days.get(b.day).push({...b,i})});
+ let results=[];
+ for(const [day,arr] of days){
+  if(arr.length< p.lb+p.bear+3)continue;
+  const opening=arr[0], openingLow=opening.l;let count=0,broken=null,armed=false,priorLow=null,entry=null;
+  for(let i=1;i<arr.length;i++){
+   const b=arr[i];
+   if(!armed){
+    if(i>=p.lb){let support=Math.min(...arr.slice(Math.max(1,i-p.lb),i).map(x=>x.l));
+     const broke=b.c<support && b.c<openingLow;
+     if(broke){let ok=true;for(let k=0;k<p.bear;k++){let x=arr[i-k];let prev=arr[i-k-1];if(!x||!prev||!(x.c<x.o&&x.l<prev.l)){ok=false;break}}
+      if(ok){broken=support;armed=true;}}
+    }
+   }else if(!entry){
+    if(b.h>=broken-p.tol && b.h<=broken+p.tol && b.c<broken){entry={bar:b,price:broken};}
+   }else{
+    let sl=entry.price+p.sl,tp=entry.price-p.tp,exit=null,reason='';
+    if(b.h>=sl){exit=sl;reason='SL';}else if(b.l<=tp){exit=tp;reason='Target';}
+    if(exit!==null){results.push({day,time:entry.bar.t,entry:entry.price,exit,points:entry.price-exit,reason});break;}
+    if(i===arr.length-1){results.push({day,time:entry.bar.t,entry:entry.price,exit:b.c,points:entry.price-b.c,reason:'EOD'});break;}
+   }
+  }
+ }
+ return results;
+}
+$('run').addEventListener('click',()=>{
+ try{
+ const p={bear:+$('bear').value,sl:+$('sl').value,tp:+$('target').value,lb:+$('lookback').value,tol:+$('tol').value};
+ if(p.sl<7||p.sl>10||p.lb<5||p.tp<=0)throw Error('SL 7–10, lookback 5+ aur target positive rakho.');
+ let r=backtest(bars,p);let wins=r.filter(x=>x.points>0),loss=r.filter(x=>x.points<=0),sum=r.reduce((a,x)=>a+x.points,0),grossWin=wins.reduce((a,x)=>a+x.points,0),grossLoss=Math.abs(loss.reduce((a,x)=>a+x.points,0));
+ let max=0,peak=0,dd=0;r.forEach(x=>{max+=x.points;peak=Math.max(peak,max);dd=Math.max(dd,peak-max)});
+ const vals=[['Trades',r.length],['Win rate',r.length?(wins.length/r.length*100).toFixed(1)+'%':'—'],['Net points',sum.toFixed(1)],['Profit factor',grossLoss?(grossWin/grossLoss).toFixed(2):grossWin?'∞':'—'],['Avg / trade',r.length?(sum/r.length).toFixed(2):'—'],['Max drawdown',dd.toFixed(1)+' pts']];
+ $('metrics').innerHTML=vals.map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+v+'</b></div>').join('');
+ $('tradesBody').innerHTML=r.map(x=>'<tr><td>'+x.day+'</td><td>'+x.time+'</td><td>'+x.entry.toFixed(2)+'</td><td>'+x.exit.toFixed(2)+'</td><td class="'+(x.points>0?'good':'bad')+'">'+x.reason+'</td><td class="'+(x.points>0?'good':'bad')+'">'+x.points.toFixed(1)+'</td><td>Support retest</td></tr>').join('');
+ $('results').hidden=false;$('status').textContent=r.length?'Backtest complete. '+r.length+' closed trades found.':'No trades matched these rules in the uploaded data.';
+ }catch(err){$('status').textContent=err.message}
+});
+</script></body></html>
