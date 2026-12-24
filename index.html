@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b4b"><title>શુદ્ધ દૂધ સેવા | Dairy Manager</title>
+<style>
+:root{--green:#176b4b;--deep:#104b36;--bg:#f3f7f4;--card:#fff;--ink:#183329;--muted:#718078;--line:#e2ebe5;--red:#bd4b45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,"Noto Sans Gujarati",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:650}.secondary{background:#e7f1eb;color:var(--deep)}.danger{background:#fff0ef;color:var(--red)}header{background:linear-gradient(120deg,var(--deep),#23835d);color:white;padding:22px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}header h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#d6eee1}.wrap{max-width:1180px;margin:auto;padding:20px}.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 15px}.tabs button{white-space:nowrap;background:#e2eee7;color:var(--deep)}.tabs button.active{background:var(--green);color:white}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 18px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:7px}.panel{margin-bottom:15px}.panel h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;color:var(--muted)}input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}.empty{color:var(--muted);padding:18px;text-align:center}.hidden{display:none!important}.pill{display:inline-block;background:#e7f1eb;color:var(--deep);border-radius:30px;padding:4px 9px;font-size:12px}.muted{color:var(--muted)}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.notice{font-size:13px;color:var(--muted);line-height:1.5}.amount{font-weight:700}.section{display:none}.section.active{display:block}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.wrap{padding:14px}.stat strong{font-size:21px}header{padding:18px}.stat,.panel{padding:13px}}
+</style></head>
+<body>
+<header><div><h1>🥛 શુદ્ધ દૂધ સેવા</h1><p>દૂધ વ્યવસ્થાપન • Dahod City</p></div><div class="pill">Dairy Manager</div></header>
+<main class="wrap">
+<nav class="tabs" id="tabs"><button class="active" data-tab="home">ડેશબોર્ડ</button><button data-tab="entry">દૂધ એન્ટ્રી</button><button data-tab="people">સભ્યો</button><button data-tab="bills">બિલ / ચુકવણી</button><button data-tab="reports">રિપોર્ટ</button></nav>
+<section id="home" class="section active">
+<div class="stats"><div class="stat"><small>આજનું એકત્ર દૂધ</small><strong id="todayIn">0 L</strong></div><div class="stat"><small>આજનું વેચાણ</small><strong id="todayOut">0 L</strong></div><div class="stat"><small>સપ્લાયર</small><strong id="supplierCount">0</strong></div><div class="stat"><small>ગ્રાહક</small><strong id="customerCount">0</strong></div></div>
+<div class="panel"><div class="topline"><h2>તાજેતરની દૂધ એન્ટ્રી</h2><button class="secondary" onclick="showTab('entry')">+ નવી એન્ટ્રી</button></div><div id="recent"></div></div>
+<div class="notice">નોંધ: આ પ્રારંભિક આવૃત્તિમાં માહિતી આ જ બ્રાઉઝરમાં સાચવાય છે. બીજા મોબાઇલ/કમ્પ્યુટર સાથે આપમેળે સિંક થતી નથી. નિયમિત CSV બેકઅપ લો.</div>
+</section>
+<section id="entry" class="section">
+<div class="panel"><h2>નવી દૂધ એન્ટ્રી</h2><div class="grid">
+<div class="field"><label>એન્ટ્રી પ્રકાર</label><select id="kind"><option value="in">સપ્લાયર પાસેથી ખરીદી</option><option value="out">ગ્રાહકને વેચાણ</option></select></div>
+<div class="field"><label>તારીખ</label><input id="entryDate" type="date"></div>
+<div class="field"><label>સભ્ય</label><select id="person"></select></div>
+<div class="field"><label>સમય</label><select id="shift"><option>સવાર</option><option>સાંજ</option></select></div>
+<div class="field"><label>દૂધનો પ્રકાર</label><select id="milk"><option>ગાય</option><option>ભેંસ</option></select></div>
+<div class="field"><label>લીટર</label><input id="litres" type="number" min="0.01" step="0.01" placeholder="જેમ કે 10"></div>
+<div class="field"><label>ફેટ (વૈકલ્પિક)</label><input id="fat" type="number" min="0" step="0.1" placeholder="જેમ કે 6.5"></div>
+<div class="field"><label>દર ₹ / લીટર</label><input id="rate" type="number" min="0" step="0.01" placeholder="દર"></div>
+</div><div class="actions"><button onclick="saveEntry()">એન્ટ્રી સાચવો</button></div></div>
+<div class="panel"><div class="topline"><h2>દૂધ એન્ટ્રીઓ</h2><input style="max-width:190px" id="entryFilter" type="date" onchange="renderEntries()"></div><div id="entries"></div></div>
+</section>
+<section id="people" class="section">
+<div class="panel"><h2>નવો સભ્ય ઉમેરો</h2><div class="grid"><div class="field"><label>સભ્યનો પ્રકાર</label><select id="pType"><option value="supplier">સપ્લાયર</option><option value="customer">ગ્રાહક</option></select></div><div class="field"><label>નામ</label><input id="pName" placeholder="પૂરું નામ"></div><div class="field"><label>મોબાઇલ</label><input id="pPhone" inputmode="numeric" placeholder="મોબાઇલ નંબર"></div><div class="field"><label>ગામ / વિસ્તાર</label><input id="pArea" placeholder="વિસ્તાર"></div></div><div class="actions"><button onclick="addPerson()">સભ્ય ઉમેરો</button></div></div>
+<div class="panel"><h2>સભ્યોની યાદી</h2><div id="peopleList"></div></div>
+</section>
+<section id="bills" class="section">
+<div class="panel"><h2>બિલ અને ચુકવણી</h2><div class="grid"><div class="field"><label>સભ્ય</label><select id="billPerson"></select></div><div class="field"><label>મહિનો</label><input type="month" id="billMonth"></div></div><div class="actions"><button onclick="makeBill()">બિલ જુઓ</button></div><div id="billResult"></div></div>
+<div class="panel"><h2>ચુકવણી નોંધો</h2><div class="grid"><div class="field"><label>સભ્ય</label><select id="payPerson"></select></div><div class="field"><label>રકમ ₹</label><input id="payAmount" type="number" min="1" step="0.01"></div><div class="field"><label>તારીખ</label><input id="payDate" type="date"></div><div class="field"><label>નોંધ</label><input id="payNote" placeholder="Cash / UPI"></div></div><div class="actions"><button onclick="addPayment()">ચુકવણી સાચવો</button></div><div id="payments"></div></div>
+</section>
+<section id="reports" class="section">
+<div class="panel"><h2>રિપોર્ટ અને બેકઅપ</h2><p class="notice">તમારી એન્ટ્રી અને ચુકવણી CSV ફાઇલમાં ડાઉનલોડ કરો. બેકઅપ સુરક્ષિત રાખો.</p><div class="actions"><button onclick="exportCSV('entries')">દૂધ એન્ટ્રી CSV</button><button onclick="exportCSV('people')">સભ્યો CSV</button><button onclick="exportCSV('payments')">ચુકવણી CSV</button><button class="secondary" onclick="backup()">પૂર્ણ બેકઅપ JSON</button></div><div class="notice" id="reportSummary" style="margin-top:15px"></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10), monthNow=()=>today().slice(0,7);
+let db=JSON.parse(localStorage.getItem('shuddhDoodhDB')||'{"people":[],"entries":[],"payments":[]}');
+function save(){localStorage.setItem('shuddhDoodhDB',JSON.stringify(db));renderAll()}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function showTab(t){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===t));document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));if(t==='entry')renderEntries();if(t==='people')renderPeople();if(t==='bills')renderPayments();if(t==='reports')renderSummary()}
+$('tabs').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab)});
+$('kind').addEventListener('change',populatePeople);
+function populatePeople(){let type=$('kind').value==='in'?'supplier':'customer';let list=db.people.filter(p=>p.type===type);$('person').innerHTML=list.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')||'<option value="">પહેલાં સભ્ય ઉમેરો</option>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addPerson(){let name=$('pName').value.trim();if(!name)return alert('નામ લખો');db.people.push({id:Date.now().toString(),type:$('pType').value,name,phone:$('pPhone').value,area:$('pArea').value});$('pName').value='';$('pPhone').value='';$('pArea').value='';save()}
+function saveEntry(){let litres=Number($('litres').value),rate=Number($('rate').value),pid=$('person').value;if(!pid)return alert('પહેલાં સભ્ય ઉમેરો');if(!(litres>0)||rate<0||$('rate').value==='')return alert('લીટર અને યોગ્ય દર લખો');db.entries.push({id:Date.now().toString(),kind:$('kind').value,date:$('entryDate').value||today(),personId:pid,shift:$('shift').value,milk:$('milk').value,litres,fat:$('fat').value,rate,amount:litres*rate});$('litres').value='';$('fat').value='';save();alert('એન્ટ્રી સાચવાઈ')}
+function renderPeople(){let html=db.people.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+(p.type==='supplier'?'સપ્લાયર':'ગ્રાહક')+'</td><td>'+esc(p.phone)+'</td><td>'+esc(p.area)+'</td></tr>').join('');$('peopleList').innerHTML=html?'<div class="tablewrap"><table><tr><th>નામ</th><th>પ્રકાર</th><th>મોબાઇલ</th><th>વિસ્તાર</th></tr>'+html+'</table></div>':'<div class="empty">હજુ કોઈ સભ્ય નથી</div>'}
+function entryTable(list){return list.length?'<div class="tablewrap"><table><tr><th>તારીખ</th><th>પ્રકાર</th><th>સભ્ય</th><th>સમય</th><th>દૂધ</th><th>લીટર</th><th>દર</th><th>રકમ</th></tr>'+list.slice().reverse().map(e=>{let p=db.people.find(x=>x.id===e.personId);return '<tr><td>'+e.date+'</td><td>'+(e.kind==='in'?'ખરીદી':'વેચાણ')+'</td><td>'+esc(p?.name||'—')+'</td><td>'+e.shift+'</td><td>'+e.milk+'</td><td>'+e.litres+'</td><td>'+money(e.rate)+'</td><td class="amount">'+money(e.amount)+'</td></tr>'}).join('')+'</table></div>':'<div class="empty">હજુ એન્ટ્રી નથી</div>'}
+function renderEntries(){let f=$('entryFilter').value;$('entries').innerHTML=entryTable(db.entries.filter(e=>!f||e.date===f))}
+function renderRecent(){$('recent').innerHTML=entryTable(db.entries.slice(-5))}
+function renderPayments(){$('payments').innerHTML=db.payments.length?'<div class="tablewrap"><table><tr><th>તારીખ</th><th>સભ્ય</th><th>રકમ</th><th>નોંધ</th></tr>'+db.payments.slice().reverse().map(p=>'<tr><td>'+p.date+'</td><td>'+esc(db.people.find(x=>x.id===p.personId)?.name||'—')+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.note)+'</td></tr>').join('')+'</table></div>':'<div class="empty">ચુકવણી નોંધાઈ નથી</div>'}
+function addPayment(){let id=$('payPerson').value,amount=Number($('payAmount').value);if(!id||!(amount>0))return alert('સભ્ય અને રકમ પસંદ કરો');db.payments.push({id:Date.now().toString(),personId:id,amount,date:$('payDate').value||today(),note:$('payNote').value});$('payAmount').value='';$('payNote').value='';save();alert('ચુકવણી સાચવાઈ')}
+function makeBill(){let id=$('billPerson').value,m=$('billMonth').value||monthNow();if(!id)return alert('સભ્ય ઉમેરો');let p=db.people.find(x=>x.id===id),es=db.entries.filter(e=>e.personId===id&&e.date.startsWith(m)),total=es.reduce((s,e)=>s+e.amount,0),paid=db.payments.filter(x=>x.personId===id&&x.date.startsWith(m)).reduce((s,x)=>s+x.amount,0),litres=es.reduce((s,e)=>s+e.litres,0);$('billResult').innerHTML='<div class="panel" style="margin-top:15px"><h2>'+esc(p.name)+' • '+m+'</h2><p>કુલ લીટર: <b>'+litres.toFixed(2)+' L</b></p><p>કુલ '+(p.type==='supplier'?'ખરીદી':'બિલ')+': <b>'+money(total)+'</b></p><p>ચૂકવેલ: <b>'+money(paid)+'</b></p><p>બાકી: <b>'+money(total-paid)+'</b></p></div>'}
+function exportCSV(type){let rows=db[type]||[],keys=type==='people'?['id','type','name','phone','area']:type==='payments'?['date','personId','amount','note']:['date','kind','personId','shift','milk','litres','fat','rate','amount'];let csv=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download(type+'.csv','\ufeff'+csv,'text/csv')}
+function backup(){download('shuddh-doodh-backup.json',JSON.stringify(db,null,2),'application/json')}
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function renderSummary(){$('reportSummary').textContent='કુલ સભ્યો: '+db.people.length+' • કુલ એન્ટ્રી: '+db.entries.length+' • કુલ ચુકવણી: '+money(db.payments.reduce((s,p)=>s+p.amount,0))}
+function renderAll(){let t=db.entries.filter(e=>e.date===today());$('todayIn').textContent=t.filter(e=>e.kind==='in').reduce((s,e)=>s+e.litres,0).toFixed(1)+' L';$('todayOut').textContent=t.filter(e=>e.kind==='out').reduce((s,e)=>s+e.litres,0).toFixed(1)+' L';$('supplierCount').textContent=db.people.filter(p=>p.type==='supplier').length;$('customerCount').textContent=db.people.filter(p=>p.type==='customer').length;let opts=type=>db.people.filter(p=>p.type===type).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')||'<option value="">સભ્ય નથી</option>';$('billPerson').innerHTML=opts('customer')+opts('supplier');$('payPerson').innerHTML=db.people.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');populatePeople();renderRecent();renderEntries();renderPeople();renderPayments();renderSummary()}
+$('entryDate').value=today();$('payDate').value=today();$('billMonth').value=monthNow();renderAll();
+</script></body></html>
