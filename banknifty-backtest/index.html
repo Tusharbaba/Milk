@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;overflow:auto}th,td{tex
 <div class="panel">
 <strong>1. Upload 1-minute OHLCV data</strong>
 <p class="note">CSV columns required: Date/Datetime, Open, High, Low, Close. Volume is recommended. Use BANKNIFTY spot/index or futures consistently. Data must be chronological and include trading dates.</p>
-<input id="file" type="file" accept=".csv,text/csv">
+<input id="file" type="file" accept=".csv,text/csv"><button id="auto" type="button">Load free Bank Nifty data (2022–2025) &amp; run</button>
 <div id="fileinfo" class="note"></div>
 </div>
 <div class="panel">
@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;overflow:auto}th,td{tex
 <li>Stop is entry + configured points; target is entry − configured points. If SL and target both fall inside one candle, SL is assumed first (conservative).</li>
 <li>One trade per day by default. Short-only; long-side rules are not assumed because they were not confirmed.</li>
 </ul>
-<p class="note">Important: This is a rule-based interpretation of your description, not proof of profitability. It does not include brokerage, STT, slippage, option premium/Greeks, or position sizing. Results depend on the uploaded data and instrument. No historical data is bundled with this page.</p>
+<p class="note">Important: This is a rule-based interpretation of your description, not proof of profitability. It does not include brokerage, STT, slippage, option premium/Greeks, or position sizing. Results depend on the uploaded data and instrument. The page can auto-load 2022–2025 public community data. This is not an official NSE feed; verify data quality before relying on results.</p>
 </div>
 </main>
 <script>
@@ -73,6 +73,7 @@ function parseCSV(s){
  }
  out.sort((a,b)=>a.d-b.d);if(!out.length)throw Error('Valid OHLC rows nahi mile. Date format check karo.');return out;
 }
+$('auto').addEventListener('click',async()=>{try{$('auto').disabled=true;$('status').textContent='Loading 1-minute historical candles for 2022–2025…';let all=[];for(const y of [2022,2023,2024,2025]){const url='https://raw.githubusercontent.com/technovusin/banknifty-historical-data/main/1min/'+y+'/BANKNIFTY_1min_'+y+'.csv';const res=await fetch(url);if(!res.ok)throw Error('Historical data '+y+' could not be loaded.');const txt=await res.text();const parsed=parseCSV(txt);all.push(...parsed);}bars=all.sort((a,b)=>a.d-b.d);$('fileinfo').textContent=bars.length.toLocaleString()+' one-minute candles loaded | '+bars[0].day+' to '+bars[bars.length-1].day+' | public community dataset';$('run').disabled=false;$('status').textContent='Historical data loaded. Running backtest with current settings…';$('run').click();}catch(err){$('status').textContent='Auto-load failed: '+err.message+' You can still upload a CSV.';}finally{$('auto').disabled=false;}});
 $('file').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;bars=parseCSV(await f.text());$('fileinfo').textContent=bars.length+' candles loaded | '+bars[0].day+' to '+bars[bars.length-1].day;$('run').disabled=false;$('status').textContent='Data ready. Settings check karke Run Backtest dabao.'}catch(err){bars=[];$('run').disabled=true;$('status').textContent=err.message}});
 function backtest(data,p){
  let days=new Map();data.forEach((b,i)=>{if(!days.has(b.day))days.set(b.day,[]);days.get(b.day).push({...b,i})});
