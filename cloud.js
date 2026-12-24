@@ -1,6 +1,10 @@
 // Supabase cloud sync for Shuddh Doodh Seva
 (() => {
-  let cfg = JSON.parse(localStorage.getItem('shuddhDoodhCloud') || '{}');
+  const DEFAULT_CONFIG = {
+    url: 'https://kmyibrdtkjmwowmghymg.supabase.co',
+    key: 'sb_publishable_Jk3ZcZRWW5Id_s4-3jqFWA_OqlyfEwT'
+  };
+  let cfg = JSON.parse(localStorage.getItem('shuddhDoodhCloud') || 'null') || DEFAULT_CONFIG;
   let session = JSON.parse(localStorage.getItem('shuddhDoodhSession') || 'null');
   let busy = false;
   const $ = id => document.getElementById(id);
@@ -66,8 +70,9 @@
     status('Logout થયું. આ ઉપકરણનો local data યથાવત છે.');
   };
   document.addEventListener('DOMContentLoaded', () => {
-    if (cfg.url) $('sbUrl').value = cfg.url;
-    if (cfg.key) $('sbKey').value = cfg.key;
+    if ($('sbUrl')) $('sbUrl').value = cfg.url;
+    if ($('sbKey')) $('sbKey').value = cfg.key;
+    if (!localStorage.getItem('shuddhDoodhCloud')) localStorage.setItem('shuddhDoodhCloud', JSON.stringify(cfg));
     if (session?.access_token) status('Logged in. Save અથવા હમણાં Sync કરો.');
   });
 })();
